@@ -24,7 +24,25 @@ export function LoginPage() {
       await login(email.trim(), password);
       navigate('/', { replace: true });
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Authentication failed. Check your credentials.');
+      if (!err?.response) {
+        setError(
+          'Unable to reach the authentication server. Verify the backend is online and CORS is configured for this origin.'
+        );
+      } else {
+        const status = err.response.status;
+        const detail = err.response?.data?.detail;
+        if (status === 401) {
+          setError(detail || 'Invalid email or password.');
+        } else if (status === 403) {
+          setError(detail || 'Your account is disabled. Contact an administrator.');
+        } else if (status === 503) {
+          setError('Authentication database is temporarily unavailable. Please retry.');
+        } else if (status >= 500) {
+          setError('Unexpected server error during sign-in. Please try again.');
+        } else {
+          setError(detail || 'Authentication failed.');
+        }
+      }
     } finally {
       setSubmitting(false);
     }

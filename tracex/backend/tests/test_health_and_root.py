@@ -33,3 +33,25 @@ def test_root_health_favicon_and_docs(client):
         r_fail = client.get("/health/ready")
         assert r_fail.status_code == 503
         assert r_fail.json()["status"] == "unavailable"
+
+
+def test_cors_preflight_and_origins_parsing(client):
+    from app.core.config import Settings
+
+    s_csv = Settings(CORS_ORIGINS="https://trace-x-fawn.vercel.app/, http://localhost:5173")
+    assert s_csv.cors_origins_list == ["https://trace-x-fawn.vercel.app", "http://localhost:5173"]
+
+    s_json = Settings(CORS_ORIGINS='["https://trace-x-fawn.vercel.app","http://localhost:5173"]')
+    assert s_json.cors_origins_list == ["https://trace-x-fawn.vercel.app", "http://localhost:5173"]
+
+    preflight = client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": "https://trace-x-fawn.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "https://trace-x-fawn.vercel.app"
+    assert "POST" in preflight.headers.get("access-control-allow-methods", "")
