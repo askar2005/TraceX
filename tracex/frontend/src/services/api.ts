@@ -298,14 +298,17 @@ export const investigationsApi = {
 };
 
 export const copilotApi = {
-  chat: async (payload: {
-    question: string;
-    account_id?: string;
-    alert_id?: string;
-    investigation_id?: string;
-    history?: { role: 'user' | 'assistant'; content: string }[];
-  }) => {
-    const { data } = await apiClient.post<CopilotResponse>('/copilot/chat', payload);
+  chat: async (
+    payload: {
+      question: string;
+      account_id?: string;
+      alert_id?: string;
+      investigation_id?: string;
+      history?: { role: 'user' | 'assistant'; content: string }[];
+    },
+    signal?: AbortSignal
+  ) => {
+    const { data } = await apiClient.post<CopilotResponse>('/copilot/chat', payload, { signal });
     return data;
   },
 };

@@ -169,6 +169,32 @@ export interface Investigation {
 
 export interface CopilotResponse {
   answer: string;
+  response_type?:
+    | 'text'
+    | 'statistics'
+    | 'table'
+    | 'graph'
+    | 'comparison'
+    | 'transaction_timeline'
+    | 'investigation_report'
+    | 'clarification'
+    | 'error';
+  detected_intent?: string;
+  resolved_entities?: Record<string, unknown>;
+  evidence_references?: Record<string, unknown>[];
+  visualization_data?: {
+    graph_elements?: { nodes: any[]; edges: any[] };
+    center_account?: string | null;
+    node_count?: number;
+    edge_count?: number;
+    chart_type?: 'area' | 'bar';
+    chart_title?: string;
+    chart_data?: any[];
+    table_columns?: string[];
+    table_rows?: any[];
+    timeline_items?: any[];
+  } | null;
+  suggested_follow_up_questions?: string[];
   referenced_transaction_ids: string[];
   referenced_account_ids: string[];
   referenced_alert_ids: string[];
