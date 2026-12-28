@@ -174,6 +174,8 @@ export interface CopilotResponse {
   referenced_alert_ids: string[];
   evidence_sufficient: boolean;
   model_used: string;
+  provider_status?: 'gemini' | 'fallback' | 'insufficient';
+  fallback_reason?: string | null;
   context_summary: Record<string, number>;
 }
 

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "https://trace-x-fawn.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
 
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     MAX_UPLOAD_SIZE_MB: int = 25
 

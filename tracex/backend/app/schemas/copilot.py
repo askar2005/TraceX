@@ -24,4 +24,6 @@ class CopilotChatResponse(BaseModel):
     referenced_alert_ids: List[str]
     evidence_sufficient: bool
     model_used: str
+    provider_status: str = "fallback"  # "gemini" | "fallback" | "insufficient"
+    fallback_reason: Optional[str] = None
     context_summary: Dict[str, Any]
