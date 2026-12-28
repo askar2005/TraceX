@@ -384,16 +384,21 @@ def delete_transaction(
                 is_admin = current_user.role == UserRole.ADMIN
                 demo_reset_available = bool(settings.DEMO_MODE and tx.is_synthetic and is_admin)
                 requires_admin = bool(settings.DEMO_MODE and tx.is_synthetic and not is_admin)
+                msg = (
+                    f"Transaction {tx.external_tx_id} is linked to protected investigation "
+                    f"{case_ref} and cannot be deleted."
+                )
+                if tx.is_synthetic and not settings.DEMO_MODE:
+                    msg += " Demo dataset reset is currently disabled (DEMO_MODE=false on backend)."
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "error_code": "PROTECTED_INVESTIGATION_EVIDENCE",
-                        "message": (
-                            f"Transaction {tx.external_tx_id} is linked to protected investigation "
-                            f"{case_ref} and cannot be deleted."
-                        ),
+                        "message": msg,
                         "protected_count": 1,
                         "dependency_types": ["InvestigationEvidence", "Investigation"],
+                        "demo_mode_enabled": settings.DEMO_MODE,
+                        "all_synthetic": bool(tx.is_synthetic),
                         "demo_reset_available": demo_reset_available,
                         "requires_admin": requires_admin,
                     },
@@ -534,16 +539,21 @@ def bulk_delete_transactions(
             settings = get_settings()
             is_admin = current_user.role == UserRole.ADMIN
             all_synthetic = bool(skipped_synthetic_flags) and all(skipped_synthetic_flags)
+            msg = (
+                f"All {skipped_count} selected transaction(s) are linked to protected "
+                "investigation evidence and were preserved."
+            )
+            if all_synthetic and not settings.DEMO_MODE:
+                msg += " Demo dataset reset is currently disabled (DEMO_MODE=false on backend)."
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error_code": "PROTECTED_INVESTIGATION_EVIDENCE",
-                    "message": (
-                        f"All {skipped_count} selected transaction(s) are linked to protected "
-                        "investigation evidence and were preserved."
-                    ),
+                    "message": msg,
                     "protected_count": skipped_count,
                     "dependency_types": ["InvestigationEvidence", "Investigation"],
+                    "demo_mode_enabled": settings.DEMO_MODE,
+                    "all_synthetic": all_synthetic,
                     "demo_reset_available": bool(settings.DEMO_MODE and all_synthetic and is_admin),
                     "requires_admin": bool(settings.DEMO_MODE and all_synthetic and not is_admin),
                 },

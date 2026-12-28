@@ -266,6 +266,9 @@ export function TransactionsPage() {
       setError(parsed.message);
       setDemoResetSuggested(parsed.demoResetAvailable);
       setDeleteTarget(null);
+      if (parsed.demoResetAvailable) {
+        setResetOpen(true);
+      }
     } finally {
       setDeleting(false);
     }
@@ -312,6 +315,9 @@ export function TransactionsPage() {
       setError(parsed.message);
       setDemoResetSuggested(parsed.demoResetAvailable);
       setBulkDeleteOpen(false);
+      if (parsed.demoResetAvailable) {
+        setResetOpen(true);
+      }
     } finally {
       setDeleting(false);
     }
@@ -342,6 +348,9 @@ export function TransactionsPage() {
       setDemoResetSuggested(parsed.demoResetAvailable);
       setDeleteAllOpen(false);
       setDeleteAllConfirmText('');
+      if (parsed.demoResetAvailable) {
+        setResetOpen(true);
+      }
     } finally {
       setDeleting(false);
     }
@@ -760,6 +769,31 @@ export function TransactionsPage() {
               </p>
             </div>
 
+            {isAdmin &&
+              demoStatus?.demo_mode &&
+              !hasActiveFilters &&
+              demoStatus.synthetic_transactions > 0 &&
+              demoStatus.real_transactions === 0 && (
+                <div className="rounded-lg border border-olive/35 bg-olive/10 p-3 text-[12px] text-ink-secondary flex items-center justify-between gap-2">
+                  <span>
+                    Synthetic dataset has linked alerts or investigations. Use Reset Demo Dataset to
+                    clear all synthetic records cleanly.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => {
+                      setDeleteAllOpen(false);
+                      setDeleteAllConfirmText('');
+                      setResetOpen(true);
+                    }}
+                    className="px-2.5 py-1 rounded bg-olive text-canvas hover:bg-olive/90 text-[11px] font-medium shrink-0"
+                  >
+                    Reset Demo
+                  </button>
+                </div>
+              )}
+
             <div>
               <label
                 htmlFor="confirm-delete-all-input"
@@ -885,6 +919,7 @@ export function TransactionsPage() {
           setResetOpen(false);
           setError('');
           setErrorStatus(null);
+          setDemoResetSuggested(false);
           clearSelection();
           await fetchTransactions(1, undefined, sortBy, sortOrder, true);
           datasetsApi.demoStatus().then(setDemoStatus).catch(() => {});
