@@ -54,8 +54,10 @@ export function ResetDemoModal({
             Reset Demo Dataset?
           </h3>
           <p className="text-[13px] text-ink-secondary mt-1.5 leading-relaxed">
-            This will clear the selected synthetic transactions and their generated analytics. Real
-            investigation evidence and user accounts will be preserved.
+            Verified synthetic transactions and generated demo dependencies (alerts, synthetic
+            accounts, and demo investigations) will be permanently deleted from Neon PostgreSQL.
+            Real investigation evidence, audit logs, AI Copilot history, and user accounts will be
+            preserved.
           </p>
         </div>
 
@@ -77,6 +79,12 @@ export function ResetDemoModal({
               <span className="text-ink-muted">Generated alerts</span>
               <span className="font-mono text-ink-primary tabular-nums">
                 {status.synthetic_alerts.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Demo investigations</span>
+              <span className="font-mono text-ink-primary tabular-nums">
+                {status.investigations.toLocaleString()}
               </span>
             </div>
             <div className="flex justify-between pt-1 border-t border-border-subtle">

@@ -379,7 +379,24 @@ export function TransactionsPage() {
             <button
               type="button"
               disabled={total === 0 || deleting}
-              onClick={() => {
+              onClick={async () => {
+                let latestStatus = demoStatus;
+                try {
+                  latestStatus = await datasetsApi.demoStatus();
+                  setDemoStatus(latestStatus);
+                } catch {
+                  // Keep cached status if demo-status lookup fails
+                }
+                if (
+                  !hasActiveFilters &&
+                  isAdmin &&
+                  latestStatus?.demo_mode &&
+                  latestStatus.synthetic_transactions > 0 &&
+                  latestStatus.real_transactions === 0
+                ) {
+                  setResetOpen(true);
+                  return;
+                }
                 setDeleteAllConfirmText('');
                 setDeleteAllOpen(true);
               }}

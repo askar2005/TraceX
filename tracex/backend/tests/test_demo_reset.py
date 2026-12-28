@@ -268,3 +268,24 @@ def test_v1_bulk_delete_returns_structured_409_and_v1_reset_demo_succeeds(client
         assert body["cleared_risk_scores"] == 2
         assert body["preserved_records"] == 2
         assert body["remaining_transactions"] == 1
+
+
+def test_standalone_reset_demo_script_dry_run_and_execute(db_session, users):
+    from sqlalchemy import inspect as sa_inspect
+    from scripts.reset_demo_data import compute_demo_impact, execute_demo_reset
+
+    _seed_synthetic_and_real(db_session, users["admin"].id)
+    impact = compute_demo_impact(db_session)
+    assert impact["counts"]["transactions_to_delete"] == 10
+    assert impact["counts"]["real_transactions_preserved"] == 1
+    assert impact["counts"]["copilot_conversations_preserved"] == 1
+
+    res = execute_demo_reset(db_session)
+    assert res["deleted_transactions"] == 10
+    assert res["remaining_synthetic_transactions"] == 0
+    assert res["remaining_total_transactions"] == 1
+
+    # Verify all core tables remain intact
+    tables = set(sa_inspect(db_session.bind).get_table_names())
+    for expected in ("users", "accounts", "transactions", "alerts", "investigations", "investigation_evidence", "audit_logs", "conversations"):
+        assert expected in tables
