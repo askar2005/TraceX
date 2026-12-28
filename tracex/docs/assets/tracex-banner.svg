@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="960" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A0A07"/>
+      <stop offset="55%" stop-color="#111310"/>
+      <stop offset="100%" stop-color="#171A17"/>
+    </linearGradient>
+    <linearGradient id="edgeGrad" x1="560" y1="40" x2="900" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A6B497" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#61738B" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="16" fill="url(#bgGrad)" stroke="#303630" stroke-width="1.5"/>
+
+  <!-- Subtle Grid -->
+  <path d="M0 60H960M0 120H960M0 180H960" stroke="#303630" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M160 0V240M320 0V240M480 0V240M640 0V240M800 0V240" stroke="#303630" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- Abstract Transaction Network (Right) -->
+  <path d="M580 155L665 82L765 110L865 65" stroke="url(#edgeGrad)" stroke-width="2"/>
+  <path d="M665 82L720 175L840 165L765 110" stroke="#EF7777" stroke-opacity="0.55" stroke-width="2"/>
+  <path d="M580 155L720 175" stroke="#61738B" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <circle cx="580" cy="155" r="8" fill="#171A17" stroke="#91B59A" stroke-width="2.5"/>
+  <circle cx="665" cy="82" r="10" fill="#171A17" stroke="#A6B497" stroke-width="2.5"/>
+  <circle cx="765" cy="110" r="11" fill="#221616" stroke="#EF7777" stroke-width="2.5"/>
+  <circle cx="720" cy="175" r="8" fill="#171A17" stroke="#D8B66A" stroke-width="2.5"/>
+  <circle cx="840" cy="165" r="8" fill="#171A17" stroke="#E59A72" stroke-width="2.5"/>
+  <circle cx="865" cy="65" r="7" fill="#171A17" stroke="#A6B497" stroke-width="2"/>
+
+  <!-- Brand Mark & Typography (Left) -->
+  <rect x="52" y="56" width="52" height="52" rx="12" fill="#171A17" stroke="#303630" stroke-width="1.5"/>
+  <path d="M66 72H90M66 72L78 94M90 72L78 94" stroke="#A6B497" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="66" cy="72" r="3.5" fill="#171A17" stroke="#A6B497" stroke-width="2"/>
+  <circle cx="90" cy="72" r="3.5" fill="#221616" stroke="#EF7777" stroke-width="2"/>
+  <circle cx="78" cy="94" r="3.5" fill="#171A17" stroke="#91B59A" stroke-width="2"/>
+
+  <text x="120" y="84" fill="#F1F3EE" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="700" letter-spacing="-0.5">TraceX</text>
+  <text x="122" y="106" fill="#A6B497" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500" letter-spacing="2">HORIZON 2.0 • PS05 AML INVESTIGATION PLATFORM</text>
+
+  <text x="52" y="152" fill="#F1F3EE" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600">Follow the Money. Uncover the Network.</text>
+  <text x="52" y="178" fill="#9CA3AA" font-family="Inter, system-ui, sans-serif" font-size="13">Graph-Powered Anti-Money Laundering Investigation &amp; Financial Intelligence</text>
+</svg>
