@@ -168,6 +168,9 @@ export interface Investigation {
 }
 
 export interface CopilotResponse {
+  conversation_id?: string | null;
+  conversation_title?: string | null;
+  message_id?: string | null;
   answer: string;
   response_type?:
     | 'text'
@@ -203,6 +206,41 @@ export interface CopilotResponse {
   provider_status?: 'gemini' | 'fallback' | 'insufficient';
   fallback_reason?: string | null;
   context_summary: Record<string, number>;
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  context: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+}
+
+export interface ConversationMessageItem {
+  id: string;
+  conversation_id: string;
+  client_request_id?: string | null;
+  role: 'user' | 'assistant';
+  content: string;
+  response_type: CopilotResponse['response_type'];
+  detected_intent: string;
+  visualization_data?: CopilotResponse['visualization_data'];
+  evidence_references: Record<string, unknown>[];
+  resolved_entities: Record<string, unknown>;
+  suggested_questions: string[];
+  referenced_transaction_ids: string[];
+  referenced_account_ids: string[];
+  referenced_alert_ids: string[];
+  provider: string;
+  model_used: string;
+  status: string;
+  fallback_reason?: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: ConversationMessageItem[];
 }
 
 export interface AuditLogItem {

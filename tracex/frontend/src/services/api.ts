@@ -5,6 +5,8 @@ import type {
   AlertItem,
   AlertStatus,
   AuditLogItem,
+  ConversationDetail,
+  ConversationSummary,
   CopilotResponse,
   DashboardSummary,
   ImportBatchResult,
@@ -301,6 +303,8 @@ export const copilotApi = {
   chat: async (
     payload: {
       question: string;
+      conversation_id?: string;
+      client_request_id?: string;
       account_id?: string;
       alert_id?: string;
       investigation_id?: string;
@@ -309,6 +313,36 @@ export const copilotApi = {
     signal?: AbortSignal
   ) => {
     const { data } = await apiClient.post<CopilotResponse>('/copilot/chat', payload, { signal });
+    return data;
+  },
+  listConversations: async (search?: string) => {
+    const { data } = await apiClient.get<ConversationSummary[]>('/copilot/conversations', {
+      params: search ? { search } : undefined,
+    });
+    return data;
+  },
+  createConversation: async (title = 'New Investigation', context: Record<string, unknown> = {}) => {
+    const { data } = await apiClient.post<ConversationSummary>('/copilot/conversations', {
+      title,
+      context,
+    });
+    return data;
+  },
+  getConversation: async (conversationId: string) => {
+    const { data } = await apiClient.get<ConversationDetail>(
+      `/copilot/conversations/${conversationId}`
+    );
+    return data;
+  },
+  renameConversation: async (conversationId: string, title: string) => {
+    const { data } = await apiClient.patch<ConversationSummary>(
+      `/copilot/conversations/${conversationId}`,
+      { title }
+    );
+    return data;
+  },
+  deleteConversation: async (conversationId: string) => {
+    const { data } = await apiClient.delete(`/copilot/conversations/${conversationId}`);
     return data;
   },
 };

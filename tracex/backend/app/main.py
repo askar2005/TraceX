@@ -22,19 +22,22 @@ from app.routes import (
 settings = get_settings()
 
 
-def _ensure_transaction_soft_delete_columns() -> None:
-    """Ensure soft-delete columns exist even if Alembic migration has not been run yet."""
+def _ensure_schema_updates() -> None:
+    """Ensure soft-delete columns and copilot conversation tables exist on startup."""
     try:
+        from app.models.conversation import Conversation, ConversationMessage
+
         inspector = inspect(engine)
-        if not inspector.has_table("transactions"):
-            return
-        cols = {c["name"] for c in inspector.get_columns("transactions")}
-        with engine.begin() as conn:
-            if "deleted_at" not in cols:
-                conn.execute(text("ALTER TABLE transactions ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE"))
-                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_deleted_at ON transactions (deleted_at)"))
-            if "deleted_by" not in cols:
-                conn.execute(text("ALTER TABLE transactions ADD COLUMN deleted_by UUID REFERENCES users(id) ON DELETE SET NULL"))
+        if inspector.has_table("transactions"):
+            cols = {c["name"] for c in inspector.get_columns("transactions")}
+            with engine.begin() as conn:
+                if "deleted_at" not in cols:
+                    conn.execute(text("ALTER TABLE transactions ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE"))
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_deleted_at ON transactions (deleted_at)"))
+                if "deleted_by" not in cols:
+                    conn.execute(text("ALTER TABLE transactions ADD COLUMN deleted_by UUID REFERENCES users(id) ON DELETE SET NULL"))
+        Conversation.__table__.create(bind=engine, checkfirst=True)
+        ConversationMessage.__table__.create(bind=engine, checkfirst=True)
     except Exception:
         # Do not block app startup if DB is temporarily unreachable
         pass
@@ -51,7 +54,7 @@ async def lifespan(_app: FastAPI):
         settings.cors_origins_list,
     )
     if settings.ENVIRONMENT != "test":
-        _ensure_transaction_soft_delete_columns()
+        _ensure_schema_updates()
     yield
 
 

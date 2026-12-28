@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, ProtectedRoute } from '@/hooks/useAuth';
+import { CopilotProvider } from '@/hooks/useCopilot';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoadingSkeleton } from '@/components/common/UI';
 import { LoginPage } from '@/pages/LoginPage';
@@ -44,7 +45,8 @@ function RouteFallback() {
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <CopilotProvider>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
@@ -147,7 +149,8 @@ export function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </CopilotProvider>
     </AuthProvider>
   );
 }
