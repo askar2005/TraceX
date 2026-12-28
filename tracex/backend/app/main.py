@@ -13,6 +13,7 @@ from app.routes import (
     auth,
     copilot,
     dashboard,
+    datasets,
     detection,
     investigations,
     reports,
@@ -86,6 +87,7 @@ app.include_router(investigations.router, prefix=API_PREFIX)
 app.include_router(copilot.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(audit.router, prefix=API_PREFIX)
+app.include_router(datasets.router, prefix=API_PREFIX)
 
 
 TRACEX_FAVICON_SVG = (

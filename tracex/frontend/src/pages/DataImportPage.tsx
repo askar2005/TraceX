@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertOctagon,
@@ -7,9 +7,18 @@ import {
   FileSpreadsheet,
   Network,
   Play,
+  RotateCcw,
   Upload,
 } from 'lucide-react';
-import { detectionApi, transactionsApi } from '@/services/api';
+import {
+  dashboardApi,
+  datasetsApi,
+  detectionApi,
+  transactionsApi,
+  type DemoStatusResponse,
+  type ResetDemoResponse,
+} from '@/services/api';
+import { useAuth } from '@/hooks/useAuth';
 import type { ImportBatchResult } from '@/types';
 import {
   DataCard,
@@ -18,12 +27,15 @@ import {
   StatusBadge,
   SuccessNotice,
 } from '@/components/common/UI';
+import { ResetDemoModal } from '@/components/common/ResetDemoModal';
 
 const SAMPLE_CSV_TEMPLATE =
   'transaction_id,sender_account,receiver_account,amount,currency,transaction_time,transaction_type,channel,status\n' +
   'DEMO-TX-001,SYN-ACC-0001,SYN-ACC-0002,250000.00,INR,2026-12-20T10:15:00Z,WIRE,RTGS,COMPLETED\n';
 
 export function DataImportPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -31,6 +43,19 @@ export function DataImportPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [result, setResult] = useState<ImportBatchResult | null>(null);
+  const [demoStatus, setDemoStatus] = useState<DemoStatusResponse | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  const loadDemoStatus = () => {
+    datasetsApi
+      .demoStatus()
+      .then(setDemoStatus)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadDemoStatus();
+  }, []);
   const [analysisSummary, setAnalysisSummary] = useState<{
     analysis_status: string;
     ml_warning?: string | null;
@@ -68,6 +93,7 @@ export function DataImportPage() {
       setSuccess(
         `Processed ${res.filename}: ${res.valid_records} imported, ${res.duplicate_records} duplicates, ${res.invalid_records} rejected.`
       );
+      loadDemoStatus();
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'CSV import failed.');
     } finally {
@@ -111,6 +137,7 @@ export function DataImportPage() {
       setSuccess(
         `Synthetic demo dataset ready: ${res.accounts_created} new accounts, ${res.transactions_created} new transactions, ${res.alerts_created} alerts generated.`
       );
+      loadDemoStatus();
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'Synthetic generation failed.');
     } finally {
@@ -175,8 +202,39 @@ export function DataImportPage() {
               <Database className="w-3.5 h-3.5" />
               {generating ? 'Generating & Analyzing...' : 'Generate Synthetic Demo Data'}
             </button>
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={!demoStatus?.demo_mode}
+                onClick={() => setResetOpen(true)}
+                title={
+                  demoStatus?.demo_mode
+                    ? 'Reset verified synthetic demo dataset'
+                    : 'Set DEMO_MODE=true on backend to enable demo reset'
+                }
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-risk-critical/50 text-risk-critical hover:bg-risk-critical/10 text-[13px] font-medium transition duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo Dataset
+              </button>
+            )}
           </>
         }
+      />
+
+      <ResetDemoModal
+        open={resetOpen}
+        status={demoStatus}
+        onClose={() => setResetOpen(false)}
+        onSuccess={(res: ResetDemoResponse) => {
+          setResetOpen(false);
+          setResult(null);
+          setAnalysisSummary(null);
+          setError('');
+          setSuccess(res.message);
+          loadDemoStatus();
+          dashboardApi.summary().catch(() => {});
+        }}
       />
 
       {error && <ErrorState message={error} />}

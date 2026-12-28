@@ -355,3 +355,40 @@ export const auditApi = {
     return data;
   },
 };
+
+export interface DemoStatusResponse {
+  demo_mode: boolean;
+  dataset_id: string;
+  synthetic_transactions: number;
+  synthetic_accounts: number;
+  synthetic_alerts: number;
+  investigations: number;
+  real_transactions: number;
+}
+
+export interface ResetDemoResponse {
+  message: string;
+  dataset_id: string;
+  deleted_transactions: number;
+  deleted_accounts: number;
+  deleted_alerts: number;
+  deleted_investigations: number;
+  deleted_evidence: number;
+  preserved_real_transactions: number;
+  preserved_real_evidence: number;
+  remaining_active_transactions: number;
+}
+
+export const datasetsApi = {
+  demoStatus: async () => {
+    const { data } = await apiClient.get<DemoStatusResponse>('/datasets/demo-status');
+    return data;
+  },
+  resetDemo: async (confirmation: string) => {
+    const { data } = await apiClient.post<ResetDemoResponse>('/datasets/reset-demo', {
+      dataset_id: 'synthetic_demo',
+      confirmation,
+    });
+    return data;
+  },
+};

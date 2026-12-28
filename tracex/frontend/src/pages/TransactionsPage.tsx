@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDownUp, ExternalLink, Search, Trash2, Upload } from 'lucide-react';
-import { dashboardApi, transactionsApi } from '@/services/api';
+import { ArrowDownUp, ExternalLink, RotateCcw, Search, Trash2, Upload } from 'lucide-react';
+import {
+  dashboardApi,
+  datasetsApi,
+  transactionsApi,
+  type DemoStatusResponse,
+  type ResetDemoResponse,
+} from '@/services/api';
+import { useAuth } from '@/hooks/useAuth';
 import type { Transaction } from '@/types';
 import {
   DetailDrawer,
@@ -14,6 +21,7 @@ import {
   StatusBadge,
   SuccessNotice,
 } from '@/components/common/UI';
+import { ResetDemoModal } from '@/components/common/ResetDemoModal';
 
 type SelectionMode = 'none' | 'page' | 'all_matching';
 
@@ -26,11 +34,15 @@ interface FilterSnapshot {
 }
 
 export function TransactionsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [searchParams] = useSearchParams();
   const [items, setItems] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [demoStatus, setDemoStatus] = useState<DemoStatusResponse | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
 
   // Filter inputs
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
@@ -45,6 +57,7 @@ export function TransactionsPage() {
   // Status & drawers
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [success, setSuccess] = useState('');
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
 
@@ -119,6 +132,7 @@ export function TransactionsPage() {
     const q = searchParams.get('search') || '';
     setSearch(q);
     fetchTransactions(1, q, sortBy, sortOrder, true);
+    datasetsApi.demoStatus().then(setDemoStatus).catch(() => {});
   }, [searchParams]);
 
   const toggleSort = (col: 'transaction_time' | 'amount') => {
@@ -223,6 +237,7 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess('Transaction deleted successfully.');
     } catch (err: any) {
+      setErrorStatus(err?.response?.status ?? null);
       setError(err?.response?.data?.detail || 'Failed to delete transaction. Please try again.');
       setDeleteTarget(null);
     } finally {
@@ -262,6 +277,7 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess(res.message);
     } catch (err: any) {
+      setErrorStatus(err?.response?.status ?? null);
       setError(
         err?.response?.data?.detail || 'Failed to delete selected transactions. Please try again.'
       );
@@ -289,6 +305,7 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess(res.message);
     } catch (err: any) {
+      setErrorStatus(err?.response?.status ?? null);
       setError(err?.response?.data?.detail || 'Failed to delete transactions. Please try again.');
       setDeleteAllOpen(false);
       setDeleteAllConfirmText('');
@@ -305,7 +322,18 @@ export function TransactionsPage() {
         title="Transactions"
         subtitle={`Inspect financial transfers, filter by account or amount, and trace counterparties (${total.toLocaleString()} records).`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && demoStatus?.demo_mode && (
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setResetOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-olive/50 text-olive hover:bg-olive/10 text-[13px] font-medium transition duration-150 disabled:opacity-40"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo Dataset
+              </button>
+            )}
             <button
               type="button"
               disabled={total === 0 || deleting}
@@ -326,7 +354,12 @@ export function TransactionsPage() {
         }
       />
 
-      {error && <ErrorState message={error} onRetry={() => fetchTransactions(page)} />}
+      {error && (
+        <ErrorState
+          message={error}
+          onRetry={errorStatus === 409 || errorStatus === 403 ? undefined : () => fetchTransactions(page)}
+        />
+      )}
       {success && <SuccessNotice message={success} onDismiss={() => setSuccess('')} />}
 
       {totalSelectedCount > 0 && (
@@ -790,6 +823,22 @@ export function TransactionsPage() {
           </div>
         </div>
       )}
+
+      <ResetDemoModal
+        open={resetOpen}
+        status={demoStatus}
+        onClose={() => setResetOpen(false)}
+        onSuccess={async (res: ResetDemoResponse) => {
+          setResetOpen(false);
+          setError('');
+          setErrorStatus(null);
+          clearSelection();
+          await fetchTransactions(1, undefined, sortBy, sortOrder, true);
+          datasetsApi.demoStatus().then(setDemoStatus).catch(() => {});
+          dashboardApi.summary().catch(() => {});
+          setSuccess(res.message);
+        }}
+      />
 
       <DetailDrawer
         open={!!selectedTx}

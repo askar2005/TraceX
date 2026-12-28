@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "TraceX AML Investigation Platform"
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
+    DEMO_MODE: bool = False
 
     DATABASE_URL: str = "postgresql+psycopg://user:password@localhost:5432/tracex"
 
