@@ -18,7 +18,7 @@ from app.detection.engine import run_and_persist_detection
 from app.models.account import Account
 from app.models.investigation import Investigation, InvestigationEvidence, InvestigationStatus
 from app.models.transaction import ImportBatch, Transaction
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
 from app.schemas.transaction import (
     BulkDeleteTransactionsRequest,
@@ -380,20 +380,23 @@ def delete_transaction(
             if tx_identifiers & ev_txs:
                 inv = ev.investigation
                 case_ref = inv.case_number if inv else str(ev.investigation_id)
-                if inv is None or inv.status != InvestigationStatus.CLOSED:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail=(
-                            f"Transaction {tx.external_tx_id} is linked to active investigation "
-                            f"{case_ref} and cannot be deleted."
-                        ),
-                    )
+                settings = get_settings()
+                is_admin = current_user.role == UserRole.ADMIN
+                demo_reset_available = bool(settings.DEMO_MODE and tx.is_synthetic and is_admin)
+                requires_admin = bool(settings.DEMO_MODE and tx.is_synthetic and not is_admin)
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        f"Transaction {tx.external_tx_id} is protected evidence for investigation "
-                        f"{case_ref} and cannot be deleted."
-                    ),
+                    detail={
+                        "error_code": "PROTECTED_INVESTIGATION_EVIDENCE",
+                        "message": (
+                            f"Transaction {tx.external_tx_id} is linked to protected investigation "
+                            f"{case_ref} and cannot be deleted."
+                        ),
+                        "protected_count": 1,
+                        "dependency_types": ["InvestigationEvidence", "Investigation"],
+                        "demo_reset_available": demo_reset_available,
+                        "requires_admin": requires_admin,
+                    },
                 )
 
         deleted_at = datetime.now(timezone.utc)
@@ -512,10 +515,12 @@ def bulk_delete_transactions(
         deleted_at = datetime.now(timezone.utc)
         deleted_ext_ids: list[str] = []
         skipped_protected: list[str] = []
+        skipped_synthetic_flags: list[bool] = []
 
         for tx in txs:
             if tx.external_tx_id in protected_ids or str(tx.id) in protected_ids:
                 skipped_protected.append(tx.external_tx_id)
+                skipped_synthetic_flags.append(bool(tx.is_synthetic))
                 continue
             tx.deleted_at = deleted_at
             tx.deleted_by = current_user.id
@@ -526,12 +531,22 @@ def bulk_delete_transactions(
         skipped_count = len(skipped_protected)
 
         if deleted_count == 0 and skipped_count > 0:
+            settings = get_settings()
+            is_admin = current_user.role == UserRole.ADMIN
+            all_synthetic = bool(skipped_synthetic_flags) and all(skipped_synthetic_flags)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    f"All {skipped_count} selected transaction(s) are linked to protected "
-                    "investigation evidence and were preserved."
-                ),
+                detail={
+                    "error_code": "PROTECTED_INVESTIGATION_EVIDENCE",
+                    "message": (
+                        f"All {skipped_count} selected transaction(s) are linked to protected "
+                        "investigation evidence and were preserved."
+                    ),
+                    "protected_count": skipped_count,
+                    "dependency_types": ["InvestigationEvidence", "Investigation"],
+                    "demo_reset_available": bool(settings.DEMO_MODE and all_synthetic and is_admin),
+                    "requires_admin": bool(settings.DEMO_MODE and all_synthetic and not is_admin),
+                },
             )
 
         db.flush()

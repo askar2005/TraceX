@@ -367,25 +367,31 @@ export interface DemoStatusResponse {
 }
 
 export interface ResetDemoResponse {
+  status: string;
   message: string;
   dataset_id: string;
   deleted_transactions: number;
+  archived_transactions: number;
   deleted_accounts: number;
   deleted_alerts: number;
   deleted_investigations: number;
+  archived_investigations: number;
   deleted_evidence: number;
+  cleared_risk_scores: number;
+  preserved_records: number;
   preserved_real_transactions: number;
   preserved_real_evidence: number;
+  remaining_transactions: number;
   remaining_active_transactions: number;
 }
 
 export const datasetsApi = {
   demoStatus: async () => {
-    const { data } = await apiClient.get<DemoStatusResponse>('/datasets/demo-status');
+    const { data } = await apiClient.get<DemoStatusResponse>('/v1/datasets/demo-status');
     return data;
   },
   resetDemo: async (confirmation: string) => {
-    const { data } = await apiClient.post<ResetDemoResponse>('/datasets/reset-demo', {
+    const { data } = await apiClient.post<ResetDemoResponse>('/v1/datasets/reset-demo', {
       dataset_id: 'synthetic_demo',
       confirmation,
     });

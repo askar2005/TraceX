@@ -233,3 +233,38 @@ def test_reset_demo_rolls_back_on_db_error(client, db_session, users):
 
     # All 10 synthetic transactions rolled back and intact
     assert db_session.query(Transaction).filter(Transaction.is_synthetic.is_(True)).count() == 10
+
+
+def test_v1_bulk_delete_returns_structured_409_and_v1_reset_demo_succeeds(client, db_session, users):
+    _seed_synthetic_and_real(db_session, users["admin"].id)
+
+    with patch("app.routes.transactions.get_settings", return_value=SimpleNamespace(DEMO_MODE=True)):
+        conflict_res = client.post(
+            "/api/v1/transactions/bulk-delete",
+            headers=users["admin_headers"],
+            json={"mode": "all_matching", "filters": {"search": "SYN-RST-TX-000"}},
+        )
+        assert conflict_res.status_code == 409
+        detail = conflict_res.json()["detail"]
+        assert detail["error_code"] == "PROTECTED_INVESTIGATION_EVIDENCE"
+        assert detail["protected_count"] == 1
+        assert detail["demo_reset_available"] is True
+        assert detail["requires_admin"] is False
+
+    with patch("app.routes.datasets.get_settings", return_value=SimpleNamespace(DEMO_MODE=True)):
+        reset_res = client.post(
+            "/api/v1/datasets/reset-demo",
+            headers=users["admin_headers"],
+            json={"dataset_id": "synthetic_demo", "confirmation": "RESET DEMO"},
+        )
+        assert reset_res.status_code == 200
+        body = reset_res.json()
+        assert body["status"] == "completed"
+        assert body["deleted_transactions"] == 10
+        assert body["archived_transactions"] == 0
+        assert body["deleted_alerts"] == 1
+        assert body["deleted_investigations"] == 1
+        assert body["archived_investigations"] == 0
+        assert body["cleared_risk_scores"] == 2
+        assert body["preserved_records"] == 2
+        assert body["remaining_transactions"] == 1

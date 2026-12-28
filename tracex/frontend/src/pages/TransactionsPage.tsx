@@ -33,6 +33,28 @@ interface FilterSnapshot {
   end_date?: string;
 }
 
+function extractErrorDetail(
+  err: any,
+  fallback: string,
+): { message: string; demoResetAvailable: boolean } {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return { message: detail, demoResetAvailable: false };
+  }
+  if (detail && typeof detail === 'object') {
+    const baseMsg =
+      typeof detail.message === 'string' && detail.message.trim() ? detail.message : fallback;
+    const suffix = detail.requires_admin
+      ? ' Administrator authorization is required to reset a protected synthetic demo dataset.'
+      : '';
+    return {
+      message: `${baseMsg}${suffix}`,
+      demoResetAvailable: Boolean(detail.demo_reset_available),
+    };
+  }
+  return { message: fallback, demoResetAvailable: false };
+}
+
 export function TransactionsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -58,6 +80,7 @@ export function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const [demoResetSuggested, setDemoResetSuggested] = useState(false);
   const [success, setSuccess] = useState('');
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
 
@@ -228,6 +251,7 @@ export function TransactionsPage() {
     setDeleting(true);
     setError('');
     setSuccess('');
+    setDemoResetSuggested(false);
     try {
       await transactionsApi.delete(deleteTarget.id);
       const nextPage = items.length === 1 && page > 1 ? page - 1 : page;
@@ -237,8 +261,10 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess('Transaction deleted successfully.');
     } catch (err: any) {
+      const parsed = extractErrorDetail(err, 'Failed to delete transaction. Please try again.');
       setErrorStatus(err?.response?.status ?? null);
-      setError(err?.response?.data?.detail || 'Failed to delete transaction. Please try again.');
+      setError(parsed.message);
+      setDemoResetSuggested(parsed.demoResetAvailable);
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -250,6 +276,7 @@ export function TransactionsPage() {
     setDeleting(true);
     setError('');
     setSuccess('');
+    setDemoResetSuggested(false);
     try {
       const res =
         selectionMode === 'all_matching'
@@ -277,10 +304,13 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess(res.message);
     } catch (err: any) {
-      setErrorStatus(err?.response?.status ?? null);
-      setError(
-        err?.response?.data?.detail || 'Failed to delete selected transactions. Please try again.'
+      const parsed = extractErrorDetail(
+        err,
+        'Failed to delete selected transactions. Please try again.',
       );
+      setErrorStatus(err?.response?.status ?? null);
+      setError(parsed.message);
+      setDemoResetSuggested(parsed.demoResetAvailable);
       setBulkDeleteOpen(false);
     } finally {
       setDeleting(false);
@@ -292,6 +322,7 @@ export function TransactionsPage() {
     setDeleting(true);
     setError('');
     setSuccess('');
+    setDemoResetSuggested(false);
     try {
       const res = await transactionsApi.bulkDelete({
         mode: hasActiveFilters ? 'all_matching' : 'all_active',
@@ -305,8 +336,10 @@ export function TransactionsPage() {
       dashboardApi.summary().catch(() => {});
       setSuccess(res.message);
     } catch (err: any) {
+      const parsed = extractErrorDetail(err, 'Failed to delete transactions. Please try again.');
       setErrorStatus(err?.response?.status ?? null);
-      setError(err?.response?.data?.detail || 'Failed to delete transactions. Please try again.');
+      setError(parsed.message);
+      setDemoResetSuggested(parsed.demoResetAvailable);
       setDeleteAllOpen(false);
       setDeleteAllConfirmText('');
     } finally {
@@ -355,10 +388,30 @@ export function TransactionsPage() {
       />
 
       {error && (
-        <ErrorState
-          message={error}
-          onRetry={errorStatus === 409 || errorStatus === 403 ? undefined : () => fetchTransactions(page)}
-        />
+        <div className="space-y-2">
+          <ErrorState
+            message={error}
+            onRetry={
+              errorStatus === 409 || errorStatus === 403 ? undefined : () => fetchTransactions(page)
+            }
+          />
+          {demoResetSuggested && isAdmin && demoStatus?.demo_mode && (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-olive/40 bg-olive/10 text-[13px] text-ink-primary">
+              <span>
+                These transactions belong to a verified synthetic demo dataset. Reset the demo
+                dataset to clear them and their generated analytics.
+              </span>
+              <button
+                type="button"
+                onClick={() => setResetOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-olive text-canvas hover:bg-olive/90 text-[12px] font-medium shrink-0 transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo Dataset
+              </button>
+            </div>
+          )}
+        </div>
       )}
       {success && <SuccessNotice message={success} onDismiss={() => setSuccess('')} />}
 

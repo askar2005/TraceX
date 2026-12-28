@@ -137,7 +137,9 @@ def test_delete_transaction_blocked_by_investigation_evidence(client, db_session
 
     res = client.delete(f"/api/v1/transactions/{tx.id}", headers=users["admin_headers"])
     assert res.status_code == 409
-    assert "TRX-CASE-PROTECTED" in res.json()["detail"]
+    detail = res.json()["detail"]
+    assert detail["error_code"] == "PROTECTED_INVESTIGATION_EVIDENCE"
+    assert "TRX-CASE-PROTECTED" in detail["message"]
 
     # Transaction remains active
     db_session.refresh(tx)

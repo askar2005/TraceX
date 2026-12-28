@@ -219,18 +219,24 @@ def reset_demo_dataset(
         db.commit()
 
         return {
+            "status": "completed",
             "message": (
                 f"Demo dataset reset complete. Removed {deleted_transactions} synthetic transaction(s) "
                 f"and {deleted_alerts} alert(s)."
             ),
             "dataset_id": payload.dataset_id,
             "deleted_transactions": deleted_transactions,
+            "archived_transactions": 0,
             "deleted_accounts": deleted_accounts,
             "deleted_alerts": deleted_alerts,
             "deleted_investigations": deleted_investigations,
+            "archived_investigations": 0,
             "deleted_evidence": deleted_evidence,
+            "cleared_risk_scores": len(syn_acc_ids),
+            "preserved_records": len(real_tx_ids) + len(preserved_ev_ids),
             "preserved_real_transactions": len(real_tx_ids),
             "preserved_real_evidence": len(preserved_ev_ids),
+            "remaining_transactions": remaining_active_tx,
             "remaining_active_transactions": remaining_active_tx,
         }
     except HTTPException:

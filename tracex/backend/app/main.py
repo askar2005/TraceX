@@ -88,6 +88,7 @@ app.include_router(copilot.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(audit.router, prefix=API_PREFIX)
 app.include_router(datasets.router, prefix=API_PREFIX)
+app.include_router(datasets.router, prefix="/api/v1", include_in_schema=False)
 
 
 TRACEX_FAVICON_SVG = (
