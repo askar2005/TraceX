@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -39,8 +40,16 @@ def _ensure_transaction_soft_delete_columns() -> None:
         pass
 
 
+logger = logging.getLogger("tracex.startup")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    logger.info(
+        "TraceX startup | environment=%s | cors_origins=%s",
+        settings.ENVIRONMENT,
+        settings.cors_origins_list,
+    )
     if settings.ENVIRONMENT != "test":
         _ensure_transaction_soft_delete_columns()
     yield

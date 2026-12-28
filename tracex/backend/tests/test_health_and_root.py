@@ -38,11 +38,14 @@ def test_root_health_favicon_and_docs(client):
 def test_cors_preflight_and_origins_parsing(client):
     from app.core.config import Settings
 
-    s_csv = Settings(CORS_ORIGINS="https://trace-x-fawn.vercel.app/, http://localhost:5173")
-    assert s_csv.cors_origins_list == ["https://trace-x-fawn.vercel.app", "http://localhost:5173"]
+    s_csv = Settings(CORS_ORIGINS="https://custom.example.com/, http://localhost:5173")
+    assert "https://custom.example.com" in s_csv.cors_origins_list
+    assert "https://trace-x-fawn.vercel.app" in s_csv.cors_origins_list
+    assert "http://localhost:5173" in s_csv.cors_origins_list
 
     s_json = Settings(CORS_ORIGINS='["https://trace-x-fawn.vercel.app","http://localhost:5173"]')
-    assert s_json.cors_origins_list == ["https://trace-x-fawn.vercel.app", "http://localhost:5173"]
+    assert "https://trace-x-fawn.vercel.app" in s_json.cors_origins_list
+    assert "http://127.0.0.1:5173" in s_json.cors_origins_list
 
     preflight = client.options(
         "/api/auth/login",

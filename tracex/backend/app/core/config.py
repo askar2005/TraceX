@@ -30,17 +30,31 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
+        baseline = [
+            "https://trace-x-fawn.vercel.app",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
         raw = (self.CORS_ORIGINS or "").strip()
-        if not raw:
-            return []
+        env_origins: List[str] = []
         if raw.startswith("["):
             try:
                 parsed = json.loads(raw)
                 if isinstance(parsed, list):
-                    return [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+                    env_origins = [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
             except json.JSONDecodeError:
                 pass
-        return [o.strip().strip('"').strip("'").rstrip("/") for o in raw.split(",") if o.strip()]
+        if not env_origins and raw:
+            env_origins = [
+                o.strip().strip('"').strip("'").rstrip("/")
+                for o in raw.split(",")
+                if o.strip()
+            ]
+        merged: List[str] = []
+        for origin in [*env_origins, *baseline]:
+            if origin and origin != "*" and origin not in merged:
+                merged.append(origin)
+        return merged
 
     @property
     def max_upload_bytes(self) -> int:
