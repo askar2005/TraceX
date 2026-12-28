@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, text
 
 from app.core.config import get_settings
@@ -75,6 +76,35 @@ app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(audit.router, prefix=API_PREFIX)
 
 
+TRACEX_FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">'
+    '<rect width="64" height="64" rx="14" fill="#111310" stroke="#303630" stroke-width="2"/>'
+    '<path d="M18 22H46M18 22L32 46M46 22L32 46" stroke="#A6B497" stroke-width="2.5" stroke-linecap="round"/>'
+    '<circle cx="18" cy="22" r="4.5" fill="#171A17" stroke="#A6B497" stroke-width="2"/>'
+    '<circle cx="46" cy="22" r="4.5" fill="#221616" stroke="#EF7777" stroke-width="2"/>'
+    '<circle cx="32" cy="46" r="4.5" fill="#171A17" stroke="#91B59A" stroke-width="2"/>'
+    '</svg>'
+)
+
+
+@app.get("/", tags=["Root"])
+def read_root() -> dict:
+    return {
+        "application": "TraceX API",
+        "status": "online",
+        "description": "AML Investigation and Financial Intelligence Platform",
+        "docs_url": "/docs",
+        "redoc_url": "/redoc",
+        "health_url": "/health",
+        "readiness_url": "/health/ready",
+    }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    return Response(content=TRACEX_FAVICON_SVG, media_type="image/svg+xml")
+
+
 @app.get("/health", tags=["Health"])
 @app.get("/api/health", tags=["Health"])
 def health_check() -> dict:
@@ -84,3 +114,16 @@ def health_check() -> dict:
         "database": "connected" if db_ok else "unreachable",
         "environment": settings.ENVIRONMENT,
     }
+
+
+@app.get("/health/ready", tags=["Health"])
+@app.get("/api/health/ready", tags=["Health"])
+def readiness_check():
+    db_ok = check_db_connection()
+    payload = {
+        "status": "ready" if db_ok else "unavailable",
+        "database": "connected" if db_ok else "unreachable",
+    }
+    if not db_ok:
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=payload)
+    return payload
