@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #0A0A07;
+  --bg-sidebar: #111310;
+  --bg-surface: #171A17;
+  --bg-elevated: #1D211D;
+  --bg-hover: #252A25;
+  --bg-inset: #121411;
+  --border-default: #303630;
+  --text-primary: #F1F3EE;
+  --text-secondary: #9CA3AA;
+  --text-muted: #818982;
+  --accent-primary: #A6B497;
+  --accent-secondary: #61738B;
+  --risk-critical: #EF7777;
+  --risk-high: #E59A72;
+  --risk-medium: #D8B66A;
+  --risk-low: #91B59A;
+  --risk-info: #829BB9;
+  --risk-success: #8EB69B;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-sidebar);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2c322c;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3e463e;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card-surface {
+    @apply bg-surface border border-border rounded-card transition-colors duration-150;
+  }
+  .card-elevated {
+    @apply bg-surface-elevated border border-border rounded-card;
+  }
+  .card-inset {
+    @apply bg-surface-inset border border-border-subtle rounded-lg;
+  }
+  .input-fintech {
+    @apply bg-surface-inset border border-border rounded-lg px-3 py-2 text-[13px] text-ink-primary placeholder-ink-muted focus:outline-none focus:border-olive focus:ring-1 focus:ring-olive/30 transition duration-150;
+  }
+  .btn-olive {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-ink-primary text-canvas hover:bg-olive text-[13px] font-medium transition duration-150 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-surface-elevated hover:bg-surface-hover border border-border text-ink-primary text-[13px] font-medium transition duration-150 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+  .page-fade {
+    animation: tracexFadeIn 140ms ease-out;
+  }
+}
+
+@keyframes tracexFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
